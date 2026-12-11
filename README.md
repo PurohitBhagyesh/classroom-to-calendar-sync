@@ -19,6 +19,22 @@
 
 ---
 
+## Contents
+
+- [🎯 The Student Problem This Solves](#-the-student-problem-this-solves)
+- [✨ Key Features](#-key-features)
+- [🖼️ Visual Previews & Demos](#-visual-previews--demos)
+- [🏗️ Architecture & Workflow](#-architecture--workflow)
+- [🚀 Quickstart Guide](#-quickstart-guide)
+- [🔑 Google Cloud Credentials Setup](#-google-cloud-credentials-setup)
+- [💻 CLI Commands & Usage](#-cli-commands--usage)
+- [🍎 macOS Background Daemon](#-macos-background-daemon)
+- [🧪 Running Tests](#-running-tests)
+- [📁 Project Structure](#-project-structure)
+- [🔒 Privacy & Security](#-privacy--security)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
+
 ## 🎯 The Student Problem This Solves
 
 > *"My professor posted a 10-page assignment PDF with the deadline buried on page 3 in tiny text, without setting an official Google Classroom due date. I missed the submission and lost 20% of my grade."*
