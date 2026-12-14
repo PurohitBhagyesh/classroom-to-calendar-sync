@@ -73,3 +73,6 @@ htmlcov/
 .Spotlight-V100
 .Trashes
 Thumbs.db
+
+# Locally built SwiftUI application
+/Classroom Sync.app/

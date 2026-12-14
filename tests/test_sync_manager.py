@@ -205,6 +205,14 @@ class TestSyncManager:
             db_path=temp_db,
         )
 
+        manager.email_dispatcher = MagicMock()
+        preview, _ = manager.sync(dry_run=True)
+        assert preview.pdfs_analyzed == 1
+        mock_gemini.solve_assignment.assert_not_called()
+        manager.email_dispatcher.send_solution_email.assert_not_called()
+        mock_calendar.get_or_create_calendar.assert_not_called()
+        assert manager.list_synced_events() == []
+
         stats, _ = manager.sync()
         assert stats.pdfs_analyzed == 1
         assert stats.assignments_solved == 1

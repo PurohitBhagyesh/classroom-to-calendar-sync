@@ -271,9 +271,12 @@ class SyncManager:
         )
 
         if dry_run:
-            stats.events_created += 1
+            if existing_record:
+                stats.events_updated += 1
+            else:
+                stats.events_created += 1
             event_logs.append({
-                "action": "DRY_RUN_CREATE",
+                "action": "DRY_RUN_UPDATE" if existing_record else "DRY_RUN_CREATE",
                 "summary": summary,
                 "due": deadline_iso,
                 "source": "Classroom Native Due Date",
@@ -319,7 +322,7 @@ class SyncManager:
                 file_id=None,
                 file_name=None,
                 calendar_event_id=event_result.get("id"),
-                task_id=task_result.get("id") if task_result else None,
+                task_id=task_result.get("id") if task_result else existing_task_id,
                 deadline_iso=deadline_iso,
                 is_all_day=is_all_day,
             )
@@ -358,7 +361,7 @@ class SyncManager:
 
         # 1. Check & Solve assignment with Gemini if configured
         answers_generated = 0
-        if self.gemini_solver and self.gemini_solver.is_available() and pdf_text.strip():
+        if not dry_run and self.gemini_solver and self.gemini_solver.is_available() and pdf_text.strip():
             # Check if solutions were already generated for this PDF
             pdf_solution_key = f"solution:{attachment.drive_file_id}"
             solution_record = self._get_record(pdf_solution_key)
@@ -450,9 +453,12 @@ class SyncManager:
             )
 
             if dry_run:
-                stats.events_created += 1
+                if existing_record:
+                    stats.events_updated += 1
+                else:
+                    stats.events_created += 1
                 event_logs.append({
-                    "action": "DRY_RUN_CREATE",
+                    "action": "DRY_RUN_UPDATE" if existing_record else "DRY_RUN_CREATE",
                     "summary": summary,
                     "due": deadline_iso,
                     "source": f"PDF ({attachment.title})",
@@ -500,7 +506,7 @@ class SyncManager:
                     file_id=attachment.drive_file_id,
                     file_name=attachment.title,
                     calendar_event_id=event_result.get("id"),
-                    task_id=task_result.get("id") if task_result else None,
+                    task_id=task_result.get("id") if task_result else existing_task_id,
                     deadline_iso=deadline_iso,
                     is_all_day=dl.is_all_day,
                     answers_generated=answers_generated,
