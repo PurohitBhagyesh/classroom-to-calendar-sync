@@ -53,7 +53,8 @@ class TestClients:
 
     def test_email_dispatcher_missing_recipient(self):
         mock_service = MagicMock()
-        dispatcher = EmailDispatcher(mock_service, default_recipient=None)
+        with patch("email_dispatcher.DEFAULT_RECIPIENT_EMAIL", ""):
+            dispatcher = EmailDispatcher(mock_service, default_recipient=None)
         sent = dispatcher.send_solution_email(
             course_name="Math",
             assignment_title="Algebra",

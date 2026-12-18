@@ -18,7 +18,7 @@ class GeminiAssignmentSolver:
     """Uses Gemini API to analyze assignment PDFs and generate step-by-step solutions."""
 
     def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
+        self.api_key = os.environ.get("GEMINI_API_KEY") if api_key is None else api_key
         self.client = None
         if self.api_key and genai is not None:
             try:
@@ -73,9 +73,9 @@ Provide clear, formatted markdown solutions with proper numbering, explanations,
 
         # Production Gemini model fallbacks
         models_to_try = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-1.5-flash",
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-flash-latest",
             "gemini-flash-lite-latest",
         ]
 
