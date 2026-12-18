@@ -7,7 +7,7 @@
 
 An assignment can have a due date in Google Classroom, a separate milestone in an attached PDF, or both. Classroom Sync reads these dates and helps students add them to Google Calendar and Google Tasks. Use the **Python command line** or the **macOS dashboard**.
 
-[Offline demo](#offline-demo) · [Mac app](#mac-app) · [Google setup](#google-setup) · [Commands](#commands) · [Testing](#testing)
+[Offline demo](#offline-demo) · [Mac app](#mac-app) · [Google setup](#google-setup) · [Commands](#commands) · [Account and email](#account-and-email) · [Automatic startup](#automatic-startup) · [Testing](#testing)
 
 ## Offline demo
 
@@ -28,6 +28,12 @@ Expect three dates for the proposal, midterm report and final demo. Compare the 
 
 - `automation/` — Google Classroom, Drive, Calendar, Tasks, PDF extraction, Gemini solver, and Gmail modules
 - `tests/` — Pytest unit and integration suite
+- `scripts/` — account settings and scheduled sync
+- `macos/` — SwiftUI source, built from the root with `bash build-mac.sh`
+- `docs/` and `assets/` — desktop walkthrough and illustrations
+- `logs/` and `solutions/` — local runtime output, excluded from Git
+
+Start the interactive CLI with `python main.py`. At the **classroom>** prompt, try `test-pdf lab1.pdf`, `setup`, `preview`, `status` or `help sync`. Type `exit` to return to your shell. Bare `sync` in a normal shell is a different system command.
 
 ## Mac app
 
@@ -48,7 +54,7 @@ After building, double-click **Open Classroom Sync.command** in Finder. Keep the
 | Connections | Check local configuration and sign in to list active courses. |
 | Sync center | Filter courses by name, preview changes, confirm a live run and open generated guides. |
 
-For a presentation, start with **PDF scanner → Try sample assignment**. Then preview one test course, sync it and preview again to demonstrate how the app skips unchanged deadlines. See the [desktop guide](DESKTOP.md) for a walkthrough.
+For a presentation, start with **PDF scanner → Try sample assignment**. Then preview one test course, sync it and preview again to demonstrate how the app skips unchanged deadlines. See the [desktop guide](docs/DESKTOP.md) for a walkthrough.
 
 ## Google setup
 
@@ -56,7 +62,8 @@ For a presentation, start with **PDF scanner → Try sample assignment**. Then p
 2. Configure OAuth consent and add your test account if the app is in testing. Create an OAuth client of type **Desktop app**.
 3. Save the downloaded client file as `credentials.json` in the repository root. Run `python main.py setup` or use **Connections → Check Google access**.
 4. Review the requested permissions. The shared OAuth configuration requests Gmail send access even when study guide email is disabled.
-5. Preview a course before syncing. The name filter matches substrings. A blank filter includes all active courses. The desktop app scans all ages, while the CLI defaults to 30 days.
+5. For standalone Materials posts, choose **Connections → Enable Materials** on the Mac or run `python scripts/settings.py materials`. Existing assignment attachments work without this extra grant.
+6. Preview a course before syncing. The name filter matches substrings. A blank filter includes all active courses. The desktop app scans all ages, while the CLI defaults to 30 days.
 
 **Preview** reads Google data and may refresh local sign-in tokens. It skips Calendar and Tasks writes, Gemini processing and solution emails. **Live sync** reads the courses again and configures Calendar popup and email reminders 24 hours and 2 hours before deadlines. Check detected dates against the original assignments.
 
@@ -65,6 +72,37 @@ For a presentation, start with **PDF scanner → Try sample assignment**. Then p
 Set `GEMINI_API_KEY` in a local `.env` to generate guides from PDF text. Set `RECIPIENT_EMAIL` only if you intend to email generated guides. Leave unused settings empty. Check generated material for accuracy.
 
 The Mac app starts with Gemini and guide delivery off. Live CLI runs use the environment settings independently. Only process assignments you have permission to share with Gemini and the intended recipient. Calendar reminder emails are separate from guide delivery.
+
+## Account and email
+
+Run these from the project directory in your shell with the virtual environment active. Exit the interactive prompt first.
+
+| Command | Purpose |
+| --- | --- |
+| `python scripts/settings.py show` | Display the effective recipient and whether a token file exists. It never prints keys or tokens. |
+| `python scripts/settings.py recipient` | Enter a single new address for solution emails. |
+| `python scripts/settings.py disable-mail` | Clear the default recipient. |
+| `python scripts/settings.py renew` | Request a fresh Google token in the browser for the same account. Confirm the address before saving. |
+
+Restart the CLI or Mac app after a change. An exported `RECIPIENT_EMAIL` takes priority over the project's `.env`. Run `unset RECIPIENT_EMAIL` in your shell if you want the file setting to take effect. Changing the recipient does not change the Google account used for Classroom, Calendar, Tasks or sending Gmail.
+
+**Switching Google accounts** — Use a separate clean clone and sign in there with `python main.py setup`. Keep each account's token, database, solution files and recipient separate. Never paste tokens into chat or Git. For renewal, stop watch and automatic startup first, then restart them after checking access. The Mac supports one scheduled installation per user.
+
+**Guide delivery** — With a Gemini key configured, `python main.py solve --pdf lab1.pdf` sends the sample text to Gemini and saves the guide locally. Add `--email-me` for an acknowledgment and a second email with the completed solution, or `--email ADDRESS` to override the recipient for one request. Generation time varies. If all models fail, no solution email is sent. Live manual sync and watch use your configured key and recipient for new PDFs. The Mac app has separate switches.
+
+## Automatic startup
+
+On macOS the per-user LaunchAgent runs at login and every 30 minutes while logged in. It syncs Calendar and Tasks for active courses containing **5th Sem**, with a 30-day age filter. It disables Gemini and solution emails. Calendar event reminders still apply. Preview first. Double-click `macos/Enable Automatic Sync.command` in Finder or use the commands below. Installation starts a live run when macOS loads the job.
+
+```bash
+python scripts/background.py preview
+./run.sh autostart
+./run.sh autostart-status
+```
+
+Check `logs/background.log` and `logs/background-error.log` for results. A scheduled job can be idle between runs. Check the last exit code and the most recent log entry. If bootstrap fails, run the install command from your logged-in Mac Terminal and check status again. If the project path is inaccessible, check macOS privacy permissions for the folder. Reinstall after moving the checkout.
+
+Use `./run.sh autostart "Algorithms" 30 60` to change the course substring, maximum age in days and interval in minutes. Run `./run.sh stop-autostart` to unload the job and remove its login file. Avoid overlapping manual live sync or watch runs.
 
 ## Commands
 

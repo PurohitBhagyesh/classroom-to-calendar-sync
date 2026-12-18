@@ -98,3 +98,10 @@ class TestPDFDeadlineExtractor:
         ])
         deadlines = extractor.extract_deadlines(pdf_bytes, file_name="lecture1.pdf")
         assert len(deadlines) == 0
+
+
+def test_report_dates():
+    parser = PDFDeadlineExtractor(default_year=2026)
+    first, second = parser.extract_deadlines("Due by 28th October 2026\nDue by Nov 15 at 11:59 PM")
+    assert first.is_all_day and first.due_datetime == datetime(2026, 10, 28)
+    assert not second.is_all_day and second.due_datetime == datetime(2026, 11, 15, 23, 59)

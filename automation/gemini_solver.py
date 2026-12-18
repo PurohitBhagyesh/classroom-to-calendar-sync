@@ -22,7 +22,13 @@ class GeminiAssignmentSolver:
         self.client = None
         if self.api_key and genai is not None:
             try:
-                self.client = genai.Client(api_key=self.api_key)
+                self.client = genai.Client(
+                    api_key=self.api_key,
+                    http_options=types.HttpOptions(
+                        timeout=60000,
+                        retry_options=types.HttpRetryOptions(attempts=1),
+                    ),
+                )
             except Exception as e:
                 print(f"[Warning] Failed to initialize Gemini Client: {e}")
 
@@ -73,10 +79,10 @@ Provide clear, formatted markdown solutions with proper numbering, explanations,
 
         # Production Gemini model fallbacks
         models_to_try = [
-            "gemini-3.8-flash",
+            "gemini-3.1-flash-lite",
             "gemini-3.5-flash-lite",
+            "gemini-3.8-flash",
             "gemini-flash-latest",
-            "gemini-flash-lite-latest",
         ]
 
         for model_name in models_to_try:
@@ -101,7 +107,7 @@ Provide clear, formatted markdown solutions with proper numbering, explanations,
                     return solution_text
 
             except Exception as e:
-                print(f"[Debug] Model {model_name} failed: {e}. Trying fallback...")
+                print(f"[Debug] Model {model_name} failed ({type(e).__name__}). Trying fallback...")
                 continue
 
         print("[Error] Gemini failed to solve assignment across available models.")

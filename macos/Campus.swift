@@ -139,10 +139,11 @@ struct Dashboard: View {
                 Button("Try sample assignment"){load("pdf","Sample results")}
             }
         default:
-            Text("Check your local settings or sign in with Google to list active courses.")
+            Text("Use your saved sign-in. Standalone Materials require additional read access.")
             HStack {
                 Button("Check Google access"){load("courses","Classroom")}.buttonStyle(.borderedProminent)
                 Button("Check settings"){load("setup","Configuration")}
+                Button("Enable Materials"){load("materials","Materials access")}
                 Button("Project folder"){NSWorkspace.shared.open(root)}
             }
         }

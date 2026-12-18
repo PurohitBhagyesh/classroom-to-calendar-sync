@@ -62,3 +62,14 @@ def test_gemini_solver_success_and_file_save(tmp_path):
     solution_file = tmp_path / "solutions" / "Data Structures_HW1 Recursion.md"
     assert solution_file.exists()
     assert solution_file.read_text(encoding="utf-8") == solution
+
+
+def test_bounded_model_fallback(tmp_path):
+    with patch("gemini_solver.genai.Client") as client, patch("gemini_solver.BASE_DIR", tmp_path):
+        solver = GeminiAssignmentSolver(api_key="test-key")
+        opts = client.call_args.kwargs["http_options"]
+        assert opts.timeout == 60000 and opts.retry_options.attempts == 1
+        generate = client.return_value.models.generate_content
+        generate.side_effect = [TimeoutError(), MagicMock(text="done")]
+        assert solver.solve_assignment("Question", "Lab", "CS", "lab.pdf") == "done"
+        assert generate.call_count == 2

@@ -14,5 +14,5 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>NSDesktopFolderUsageDescription</key><string>Read project settings, local deadlines and selected assignments.</string>
 </dict></plist>
 PLIST
-swiftc -parse-as-library -module-cache-path "${TMPDIR:-/tmp}/classroom-swift-cache" Campus.swift -o "$app/MacOS/Campus"
+swiftc -parse-as-library -module-cache-path "${TMPDIR:-/tmp}/classroom-swift-cache" macos/Campus.swift -o "$app/MacOS/Campus"
 codesign --force --sign - "Classroom Sync.app"

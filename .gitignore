@@ -76,3 +76,13 @@ Thumbs.db
 
 # Locally built SwiftUI application
 /Classroom Sync.app/
+
+# Private runtime files and backups
+/logs/
+token*.json*
+credentials.json.*
+.env.*
+!.env.example
+*.sqlite-*
+*.sqlite.*
+/local-backups/

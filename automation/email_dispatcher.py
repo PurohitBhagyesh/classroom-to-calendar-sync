@@ -21,6 +21,26 @@ class EmailDispatcher:
         """Returns whether Gmail API service is available."""
         return self.service is not None
 
+    def send_receipt(self, title: str, pdf_name: str) -> bool:
+        """Notify the same recipient before starting the slow generation step."""
+        if not self.recipient or not self.is_available():
+            return False
+        try:
+            message = MIMEText(
+                f"We received your assignment request for {title} ({pdf_name}).\n\n"
+                "Gemini is preparing your answers. Please allow about 2–5 minutes. "
+                "Larger assignments may take longer. We'll email the solution when it's ready.\n\n"
+                "Thanks for waiting!\nClassroom Sync", "plain", "utf-8")
+            message["To"] = self.recipient
+            message["Subject"] = "Assignment request received — " + " ".join(title.splitlines())
+            raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
+            self.service.users().messages().send(userId="me", body={"raw": raw}).execute()
+            print("[Gmail] Request acknowledgment accepted.")
+            return True
+        except Exception as exc:
+            print(f"[Warning] Acknowledgment failed ({type(exc).__name__}).")
+            return False
+
     def send_solution_email(
         self,
         course_name: str,

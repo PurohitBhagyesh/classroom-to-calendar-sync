@@ -2,7 +2,7 @@
 
 import io
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 import dateparser
 from googleapiclient.discovery import Resource
@@ -44,6 +44,8 @@ class ClassroomClient:
     def __init__(self, classroom_service: Resource, drive_service: Resource):
         self.classroom = classroom_service
         self.drive = drive_service
+        self.materials_enabled = True
+        self.fetch_errors = 0
 
     def get_courses(self, states: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Retrieves list of courses where user is enrolled or teaching."""
@@ -68,6 +70,7 @@ class ClassroomClient:
 
     def get_coursework_items(self, course_id: str, course_name: str) -> List[CourseworkInfo]:
         """Fetches all coursework (assignments), materials, and announcements for a course."""
+        self.fetch_errors = 0
         items: List[CourseworkInfo] = []
 
         # 1. Fetch CourseWork (Assignments)
@@ -85,6 +88,7 @@ class ClassroomClient:
                 if not page_token:
                     break
         except Exception as e:
+            self.fetch_errors += 1
             print(f"[Warning] Failed to fetch coursework for course {course_name} ({course_id}): {e}")
 
         # 2. Fetch Announcements
@@ -102,7 +106,11 @@ class ClassroomClient:
                 if not page_token:
                     break
         except Exception as e:
+            self.fetch_errors += 1
             print(f"[Warning] Failed to fetch announcements for course {course_name} ({course_id}): {e}")
+
+        if not self.materials_enabled:
+            return items
 
         # 3. Fetch Course Work Materials (if user has permissions)
         try:
@@ -119,9 +127,8 @@ class ClassroomClient:
                 if not page_token:
                     break
         except Exception as e:
-            # 403 is expected for student accounts as courseWorkMaterials requires teacher permission
-            if "403" not in str(e) and "ACCESS_TOKEN_SCOPE_INSUFFICIENT" not in str(e):
-                print(f"[Warning] Failed to fetch materials for course {course_name} ({course_id}): {e}")
+            self.fetch_errors += 1
+            print(f"[Warning] Classroom Materials unavailable ({type(e).__name__}).")
 
         return items
 
@@ -140,10 +147,14 @@ class ClassroomClient:
             year = due_date.get("year", datetime.now().year)
             month = due_date.get("month", 1)
             day = due_date.get("day", 1)
-            hour = due_time.get("hours", 23) if due_time and due_time.get("hours") is not None else 23
-            minute = due_time.get("minutes", 59) if due_time and due_time.get("minutes") is not None else 59
             try:
-                native_due = datetime(year, month, day, hour, minute)
+                if due_time is None:
+                    native_due = datetime(year, month, day, 23, 59)
+                else:
+                    # Classroom omits zero-valued time fields in UTC timestamps.
+                    native_due = datetime(year, month, day, due_time.get("hours", 0),
+                                          due_time.get("minutes", 0), due_time.get("seconds", 0),
+                                          tzinfo=timezone.utc).astimezone()
             except (ValueError, TypeError):
                 native_due = None
 

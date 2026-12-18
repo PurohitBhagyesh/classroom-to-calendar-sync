@@ -26,6 +26,7 @@ class PDFDeadlineExtractor:
 
     SUBMISSION_KEYWORDS = [
         r"submission\s*date",
+        r"submission\s+on\s+or\s+before",
         r"last\s*date\s*(?:of|for)?\s*submission",
         r"due\s*date",
         r"due\s*on",
@@ -34,7 +35,7 @@ class PDFDeadlineExtractor:
         r"due\b",
         r"submit\s*(?:on\s*or\s*)?by",
         r"submit\s*before",
-        r"turn\s*in\s*by",
+        r"turn[-\s]*in\s*by",
         r"turn-in\s*date",
         r"deadline",
         r"final\s*submission",
@@ -113,7 +114,12 @@ class PDFDeadlineExtractor:
                 continue
 
             match = combined_keyword_regex.search(line)
-            has_date_in_line, is_all_day, parsed_dt = self._find_date_in_text(line)
+            if not match and not in_deadline_section:
+                continue
+            # Keep unrelated dates in long PDF paragraphs out of the deadline window.
+            start = max(0, match.start() - 40) if match else 0
+            window = line[start:start + 150]
+            has_date_in_line, is_all_day, parsed_dt = self._find_date_in_text(window)
 
             # If inside a schedule section and the line has a date, treat it as a deadline line
             if in_deadline_section and has_date_in_line and not match:
@@ -122,14 +128,14 @@ class PDFDeadlineExtractor:
             if not match:
                 continue
 
-            snippet = line
+            snippet = window
 
             # If keyword is on a standalone line without date, look at next line
             if not parsed_dt and i + 1 < len(lines):
-                next_line = lines[i + 1]
+                next_line = lines[i + 1][:max(0, 149 - len(window))]
                 has_next_date, is_all_day, parsed_dt = self._find_date_in_text(next_line)
                 if parsed_dt:
-                    snippet = f"{line} {next_line}"
+                    snippet = f"{window} {next_line}"
                     line = next_line  # use next line for title and parsing
 
             if parsed_dt:
@@ -178,7 +184,7 @@ class PDFDeadlineExtractor:
                         if time_str:
                             parsed = dateparser.parse(full_date_expr)
                         else:
-                            parsed = iso_dt.replace(hour=23, minute=59, second=0)
+                            parsed = iso_dt
                         return raw_date_str, is_all_day, parsed
                     except Exception:
                         pass
@@ -198,7 +204,7 @@ class PDFDeadlineExtractor:
                         parsed = parsed.replace(year=self.default_year)
 
                     if is_all_day:
-                        parsed = parsed.replace(hour=23, minute=59, second=0)
+                        parsed = parsed.replace(hour=0, minute=0, second=0, microsecond=0)
 
                     return raw_date_str, is_all_day, parsed
 

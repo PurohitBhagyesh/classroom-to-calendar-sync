@@ -30,6 +30,7 @@ class SyncStats:
     events_skipped: int = 0
     tasks_synced: int = 0
     assignments_solved: int = 0
+    emails_sent: int = 0
     errors: int = 0
 
 
@@ -193,7 +194,12 @@ class SyncManager:
             tasklist_id = self.tasks.get_or_create_tasklist(self.tasklist_name)
 
         # 2. Retrieve courses
-        courses = self.classroom.get_courses(states=["ACTIVE"])
+        try:
+            courses = self.classroom.get_courses(states=["ACTIVE"])
+        except (OSError, TimeoutError) as exc:
+            print(f"[Warning] Could not reach Classroom ({type(exc).__name__}).")
+            stats.errors += 1
+            return stats, event_logs
         if filter_course_id:
             courses = [c for c in courses if c.get("id") == filter_course_id]
         elif filter_course_name:
@@ -208,6 +214,9 @@ class SyncManager:
             print(f"[Sync] Scanning course: {course_name} (ID: {course_id})")
 
             items = self.classroom.get_coursework_items(course_id, course_name)
+            fetch_errors = getattr(self.classroom, "fetch_errors", 0)
+            if isinstance(fetch_errors, int):
+                stats.errors += fetch_errors
 
             for item in items:
                 if max_age_days and not self._is_within_age(item, max_age_days):
@@ -354,10 +363,16 @@ class SyncManager:
         try:
             pdf_bytes = self.classroom.download_drive_file(attachment.drive_file_id)
         except Exception as e:
+            stats.errors += 1
             print(f"[Warning] Failed to download PDF '{attachment.title}' (ID: {attachment.drive_file_id}): {e}")
             return
 
-        pdf_text = self.extractor.extract_text(pdf_bytes)
+        try:
+            pdf_text = self.extractor.extract_text(pdf_bytes)
+        except Exception as exc:
+            stats.errors += 1
+            print(f"[Warning] PDF could not be read ({type(exc).__name__}).")
+            return
 
         # 1. Check & Solve assignment with Gemini if configured
         answers_generated = 0
@@ -366,6 +381,12 @@ class SyncManager:
             pdf_solution_key = f"solution:{attachment.drive_file_id}"
             solution_record = self._get_record(pdf_solution_key)
             if not solution_record or force:
+                if self.email_dispatcher:
+                    if self.email_dispatcher.send_receipt(item.title, attachment.title):
+                        stats.emails_sent += 1
+                    else:
+                        stats.errors += 1
+                print("[Gemini] Preparing answers. Allow about 2–5 minutes per PDF.")
                 solutions_md = self.gemini_solver.solve_assignment(
                     pdf_text=pdf_text,
                     assignment_title=item.title,
@@ -373,7 +394,9 @@ class SyncManager:
                     pdf_name=attachment.title,
                     assignment_link=item.alternate_link,
                 )
-                if solutions_md:
+                if not solutions_md:
+                    stats.errors += 1
+                else:
                     stats.assignments_solved += 1
                     answers_generated = 1
 
@@ -387,11 +410,12 @@ class SyncManager:
                             solution_markdown=solutions_md,
                         )
                     except Exception as e:
+                        stats.errors += 1
                         print(f"[Warning] Failed to compile solution PDF: {e}")
 
                     # Email solutions + attached PDF if EmailDispatcher is available
                     if self.email_dispatcher:
-                        self.email_dispatcher.send_solution_email(
+                        sent = self.email_dispatcher.send_solution_email(
                             course_name=course_name,
                             assignment_title=item.title,
                             pdf_name=attachment.title,
@@ -399,6 +423,10 @@ class SyncManager:
                             attachment_pdf_path=solution_pdf_path,
                             assignment_link=item.alternate_link,
                         )
+                        if not sent:
+                            stats.errors += 1
+                        else:
+                            stats.emails_sent += 1
                     # Record solution saved
                     self._save_record(
                         sync_key=pdf_solution_key,
@@ -427,9 +455,14 @@ class SyncManager:
             deadline_iso = dl.due_datetime.isoformat()
 
             existing_record = self._get_record(sync_key)
-            if existing_record and existing_record["deadline_iso"] == deadline_iso and not force:
-                stats.events_skipped += 1
-                continue
+            if existing_record and not force:
+                # Older all-day records stored 23:59. Compare calendar dates for those.
+                old = existing_record["deadline_iso"]
+                both_all_day = bool(existing_record["is_all_day"]) and dl.is_all_day
+                same_day = old[:10] == deadline_iso[:10] if both_all_day else old == deadline_iso
+                if same_day and bool(existing_record["is_all_day"]) == dl.is_all_day:
+                    stats.events_skipped += 1
+                    continue
 
             summary = f"[{course_name}] {dl.title}"
             description = (

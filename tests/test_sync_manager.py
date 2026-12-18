@@ -209,6 +209,7 @@ class TestSyncManager:
         preview, _ = manager.sync(dry_run=True)
         assert preview.pdfs_analyzed == 1
         mock_gemini.solve_assignment.assert_not_called()
+        manager.email_dispatcher.send_receipt.assert_not_called()
         manager.email_dispatcher.send_solution_email.assert_not_called()
         mock_calendar.get_or_create_calendar.assert_not_called()
         assert manager.list_synced_events() == []
@@ -217,4 +218,7 @@ class TestSyncManager:
         assert stats.pdfs_analyzed == 1
         assert stats.assignments_solved == 1
         assert mock_gemini.solve_assignment.call_count == 1
-
+        assert stats.emails_sent == 2
+        manager.sync()
+        manager.email_dispatcher.send_receipt.assert_called_once()
+        manager.email_dispatcher.send_solution_email.assert_called_once()

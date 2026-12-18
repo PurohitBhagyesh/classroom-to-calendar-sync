@@ -46,15 +46,38 @@ def run(action, arg="", ai=False, mail=False):
         for d in extractor.extract_deadlines(extractor.extract_text(str(path)), file_name=path.name):
             rows.append(row(d.title, d.context_snippet, d.due_datetime.isoformat(), d.confidence, d.is_all_day))
         return path.name+" • Local scan only", rows
-    if action not in ("preview", "sync", "courses"):
+    if action not in ("preview", "sync", "courses", "materials"):
         raise ValueError("Unknown action")
     if not CREDENTIALS_FILE.exists():
         return "Add credentials.json to the project folder first.", []
     from main import AuthManager, ClassroomClient, CalendarClient, TasksClient, SyncManager, GeminiAssignmentSolver, EmailDispatcher
     auth = AuthManager()
-    classroom = ClassroomClient(auth.get_classroom_service(), auth.get_drive_service())
+    if action == "materials":
+        try:
+            auth.authorize_materials()
+        except Exception:
+            return "Materials permission was not added. Your existing login is preserved.", []
+        return "Materials enabled. Preview a sync to check your classes.", []
+    classroom = auth.classroom_client()
     if action == "courses":
-        return "Active Google Classroom courses", [row(c["name"], c.get("section") or "Active") for c in classroom.get_courses(states=["ACTIVE"])]
+        courses = classroom.get_courses(states=["ACTIVE"])
+        rows.append(row("Classroom", f"{len(courses)} active courses", kind="Connected"))
+        for label, check in [
+            ("Google Drive", lambda: classroom.drive.files().list(pageSize=1, fields="files(id)").execute()),
+            ("Calendar", lambda: auth.get_calendar_service().calendars().get(calendarId="primary").execute()),
+            ("Tasks", lambda: auth.get_tasks_service().tasklists().list(maxResults=1).execute()),
+        ]:
+            try:
+                check()
+                rows.append(row(label, "Read access verified", kind="Connected"))
+            except Exception as exc:
+                rows.append(row(label, type(exc).__name__, kind="Check access"))
+        rows.append(row("Classroom Materials", "Standalone posts only",
+                        kind="Authorized" if classroom.materials_enabled else "Optional permission"))
+        gmail = auth.get_credentials().has_scopes(["https://www.googleapis.com/auth/gmail.send"])
+        rows.append(row("Gmail", "No test email sent", kind="Send authorized" if gmail else "Check access"))
+        rows.extend(row(c["name"], c.get("section") or "Active") for c in courses)
+        return "Google connections and active courses", rows
     live = action == "sync"
     solver = GeminiAssignmentSolver() if live and ai else None
     if live and ai and not solver.is_available():
@@ -71,7 +94,8 @@ def run(action, arg="", ai=False, mail=False):
                         entry["action"].replace("DRY_RUN_", "Would ").capitalize()))
     return (f"{stats.courses_scanned} courses • {stats.items_scanned} items • {stats.pdfs_analyzed} PDFs • "
             f"{stats.events_skipped} unchanged • {stats.tasks_synced} tasks • "
-            f"{stats.assignments_solved} AI guides • {stats.errors} errors"), rows
+            f"{stats.assignments_solved} AI guides • {stats.emails_sent} emails sent • {stats.errors} errors"
+            + ("" if classroom.materials_enabled else " • Materials off")), rows
 
 
 if __name__ == "__main__":

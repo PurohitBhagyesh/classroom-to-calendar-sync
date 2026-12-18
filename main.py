@@ -1,6 +1,7 @@
 """Command Line Interface for Google Classroom to Calendar PDF Automation."""
 
 import argparse
+import shlex
 import sys
 import time
 import warnings
@@ -15,7 +16,7 @@ from rich.panel import Panel
 from auth import AuthManager
 from calendar_client import CalendarClient
 from classroom_client import ClassroomClient
-from config import CREDENTIALS_FILE, DEFAULT_CALENDAR_NAME, DEFAULT_TASKLIST_NAME, DEFAULT_WATCH_INTERVAL_MINUTES
+from config import DEFAULT_RECIPIENT_EMAIL, CREDENTIALS_FILE, DEFAULT_CALENDAR_NAME, DEFAULT_TASKLIST_NAME, DEFAULT_WATCH_INTERVAL_MINUTES
 from email_dispatcher import EmailDispatcher
 from gemini_solver import GeminiAssignmentSolver
 from pdf_extractor import PDFDeadlineExtractor
@@ -77,10 +78,10 @@ def handle_sync(args):
 
     try:
         auth = AuthManager()
-        classroom_client = ClassroomClient(auth.get_classroom_service(), auth.get_drive_service())
+        classroom_client = auth.classroom_client()
         calendar_client = CalendarClient(auth.get_calendar_service())
         tasks_client = TasksClient(auth.get_tasks_service())
-        email_dispatcher = EmailDispatcher(auth.get_gmail_service())
+        email_dispatcher = EmailDispatcher(auth.get_gmail_service()) if DEFAULT_RECIPIENT_EMAIL else None
         gemini_solver = GeminiAssignmentSolver()
 
         manager = SyncManager(
@@ -113,6 +114,7 @@ def handle_sync(args):
         summary_table.add_row("Google Tasks Synced", f"[magenta]{stats.tasks_synced}[/magenta]")
         summary_table.add_row("Assignments Solved by Gemini", f"[bold cyan]{stats.assignments_solved}[/bold cyan]")
         summary_table.add_row("Already Up-to-Date (Skipped)", str(stats.events_skipped))
+        summary_table.add_row("Emails accepted by Gmail", str(stats.emails_sent))
         summary_table.add_row("Errors", f"[red]{stats.errors}[/red]" if stats.errors > 0 else "0")
 
         console.print(summary_table)
@@ -246,6 +248,19 @@ def handle_solve(args):
         console.print("Export it: [cyan]export GEMINI_API_KEY='your-key'[/cyan] or pass [cyan]--gemini-api-key 'your-key'[/cyan]")
         return
 
+    if not text.strip():
+        console.print("No readable text found. Please use a text-based PDF.")
+        return
+    if args.email_me and not DEFAULT_RECIPIENT_EMAIL:
+        console.print("Set RECIPIENT_EMAIL in .env before using --email-me.")
+        return
+    recipient = DEFAULT_RECIPIENT_EMAIL if args.email_me else args.email
+    dispatcher = None
+    if recipient:
+        dispatcher = EmailDispatcher(AuthManager().get_gmail_service(), default_recipient=recipient)
+        if not dispatcher.send_receipt(args.title or pdf_path.stem, pdf_path.name):
+            console.print("Could not send the acknowledgment. Continuing with the solution.")
+    console.print("Gemini is preparing your answers. Allow about 2–5 minutes. Keep Terminal open.")
     solution = solver.solve_assignment(
         pdf_text=text,
         assignment_title=args.title or pdf_path.stem.replace("_", " ").title(),
@@ -263,17 +278,19 @@ def handle_solve(args):
             solution_markdown=solution,
         )
         console.print(f"[bold green]✔ Generated Solution PDF:[/bold green] {compiled_pdf}")
-        if args.email:
-            auth = AuthManager()
-            dispatcher = EmailDispatcher(auth.get_gmail_service(), default_recipient=args.email)
-            dispatcher.send_solution_email(
+        if dispatcher:
+            sent = dispatcher.send_solution_email(
                 course_name=args.course or "General",
                 assignment_title=args.title or pdf_path.stem,
                 pdf_name=pdf_path.name,
                 solution_markdown=solution,
                 attachment_pdf_path=compiled_pdf,
-                recipient_email=args.email,
+                recipient_email=recipient,
             )
+            if not sent:
+                console.print("Solution saved locally. Gmail did not confirm delivery.")
+    else:
+        console.print("Gemini could not generate answers. No solution email was sent.")
 
 
 def main():
@@ -306,10 +323,14 @@ def main():
 
     # Command: solve
     solve_parser = subparsers.add_parser("solve", help="Solve assignment PDF questions using Gemini AI")
+    # Appendix C uses an optional marker before the positional PDF path.
+    solve_parser.add_argument("--pdf", action="store_true", help=argparse.SUPPRESS)
     solve_parser.add_argument("file_path", help="Path to PDF file to solve")
     solve_parser.add_argument("--title", help="Assignment title")
     solve_parser.add_argument("--course", help="Course name")
-    solve_parser.add_argument("--email", help="Recipient email address")
+    mail = solve_parser.add_mutually_exclusive_group()
+    mail.add_argument("--email", help="Send acknowledgment and solution to this address")
+    mail.add_argument("--email-me", action="store_true", help="Send both emails to RECIPIENT_EMAIL in .env")
     solve_parser.add_argument("--gemini-api-key", help="Gemini API Key")
 
     # Command: status
@@ -318,7 +339,59 @@ def main():
     # Command: setup
     subparsers.add_parser("setup", help="Verify OAuth credentials and connection")
 
-    args = parser.parse_args()
+    if len(sys.argv) == 1:
+        interactive(parser)
+    else:
+        dispatch(parser.parse_args())
+
+
+def interactive(parser):
+    console.print(Panel.fit(
+        "[bold cyan]Classroom Sync[/bold cyan]   •   Type a command and press Return\n\n"
+        "setup       Check Google access       status    Show saved records\n"
+        "preview     Preview changes           sync      Run live sync\n"
+        "test-pdf    Scan a PDF                solve     Generate answers\n"
+        "watch       Repeat sync               exit      Leave Classroom Sync\n\n"
+        "[dim]Use help or help sync for options. Sync defaults to 30 days.[/dim]"
+    ))
+    while True:
+        try:
+            line = console.input("[bold cyan]classroom> [/bold cyan]").strip()
+            if not line:
+                continue
+            try:
+                words = shlex.split(line)
+            except ValueError as exc:
+                console.print(str(exc))
+                continue
+            command = words[0].lower()
+            if command in ("exit", "quit"):
+                return
+            words[0] = command
+            if command == "help":
+                words = words[1:] + ["--help"]
+            elif command == "preview":
+                words = ["sync", "--dry-run", *words[1:]]
+            elif command in ("test-pdf", "solve") and len(words) == 1:
+                path = input("PDF path (Return for sample_assignment.pdf): ").strip()
+                words.append(str(Path(path.strip("'\"") or "sample_assignment.pdf").expanduser()))
+            try:
+                args = parser.parse_args(words)
+            except SystemExit:
+                continue  # argparse printed help or a usage error
+            if args.command in ("sync", "watch") and not args.dry_run:
+                if input("Live sync can change Calendar and Tasks, send PDFs to Gemini and email results. Continue? [y/N] ").strip().lower() not in ("yes", "y"):
+                    continue
+            dispatch(args)
+        except EOFError:
+            return
+        except KeyboardInterrupt:
+            console.print("\nCancelled.")
+        except Exception as exc:
+            console.print(f"Command failed ({type(exc).__name__}). Check the file or connection.")
+
+
+def dispatch(args):
 
     if args.command == "setup":
         handle_setup(args)
@@ -332,8 +405,7 @@ def main():
         handle_solve(args)
     elif args.command == "status":
         handle_status(args)
-    else:
-        parser.print_help()
+
 
 
 if __name__ == "__main__":

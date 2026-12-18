@@ -53,8 +53,8 @@ class TasksClient:
         if not self.is_available() or not tasklist_id:
             return None
 
-        # Google Tasks RFC 3339 formatted due date (Zulu/UTC)
-        due_utc = due_datetime if due_datetime.tzinfo else pytz.utc.localize(due_datetime)
+        # Tasks stores just the date. Preserve the local calendar day across UTC midnight.
+        due_utc = pytz.utc.localize(datetime.combine(due_datetime.date(), datetime.min.time()))
         due_rfc3339 = due_utc.astimezone(pytz.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
         task_body = {
