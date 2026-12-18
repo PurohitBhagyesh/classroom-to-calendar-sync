@@ -277,6 +277,15 @@ body {
   cursor: pointer;
 }
 
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
