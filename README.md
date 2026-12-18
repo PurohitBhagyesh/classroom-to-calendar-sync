@@ -5,9 +5,9 @@
 [![CI](https://github.com/PurohitBhagyesh/classroom-to-calendar-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/PurohitBhagyesh/classroom-to-calendar-sync/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An assignment can have a due date in Google Classroom, a separate milestone in an attached PDF, or both. Classroom Sync reads these dates and helps students add them to Google Calendar and Google Tasks. Use the **Web App**, the **macOS dashboard**, or the **Python command line**.
+An assignment can have a due date in Google Classroom, a separate milestone in an attached PDF, or both. Classroom Sync reads these dates and helps students add them to Google Calendar and Google Tasks. Use the **Python command line** or the **macOS dashboard**.
 
-[Offline demo](#offline-demo) · [Web app](#web-app) · [Mac app](#mac-app) · [Google setup](#google-setup) · [Commands](#commands) · [Testing](#testing)
+[Offline demo](#offline-demo) · [Mac app](#mac-app) · [Google setup](#google-setup) · [Commands](#commands) · [Testing](#testing)
 
 ## Offline demo
 
@@ -24,19 +24,8 @@ python main.py test-pdf sample_assignment.pdf
 
 Expect three dates for the proposal, midterm report and final demo. Compare the results with the [sample PDF](sample_assignment.pdf). The scanner reads embedded text. Image-only scans need OCR first.
 
-## Web app
-
-Start the local web server after completing the Python setup above:
-
-```bash
-python server.py
-```
-
-Open `http://localhost:8765/` in your browser to view configuration status, edit Google OAuth credentials, Gemini API key, Recipient Email, and Reminder Timer, switch Light/Dark mode, and trigger a live sync.
-
 ### Folder structure
 
-- `frontend/` — Web UI (`index.html`, `style.css`)
 - `automation/` — Google Classroom, Drive, Calendar, Tasks, PDF extraction, Gemini solver, and Gmail modules
 - `tests/` — Pytest unit and integration suite
 
