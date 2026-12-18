@@ -12,6 +12,8 @@ import dashboard
 
 PORT = int(os.environ.get("CLASSROOM_SYNC_PORT", "8765"))
 ROOT = Path(__file__).resolve().parent
+FRONTEND_DIR = ROOT / "frontend"
+sys.path.insert(0, str(ROOT / "automation"))
 
 
 def _read_env() -> dict[str, str]:
@@ -61,7 +63,7 @@ def _config_status() -> dict:
 
 class AppHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
+        super().__init__(*args, directory=str(FRONTEND_DIR), **kwargs)
 
     def log_message(self, format, *args):
         pass

@@ -34,6 +34,12 @@ python server.py
 
 Open `http://localhost:8765/` in your browser to view configuration status, edit Google OAuth credentials, Gemini API key, Recipient Email, and Reminder Timer, switch Light/Dark mode, and trigger a live sync.
 
+### Folder structure
+
+- `frontend/` — Web UI (`index.html`, `style.css`)
+- `automation/` — Google Classroom, Drive, Calendar, Tasks, PDF extraction, Gemini solver, and Gmail modules
+- `tests/` — Pytest unit and integration suite
+
 ## Mac app
 
 On macOS 14 or later, install the Xcode command line tools and complete the Python setup above. Build the app locally from source.

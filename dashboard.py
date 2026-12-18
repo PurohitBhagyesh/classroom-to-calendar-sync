@@ -7,6 +7,7 @@ import sys
 from datetime import datetime, date
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "automation"))
 from config import BASE_DIR, DATABASE_FILE, CREDENTIALS_FILE, TOKEN_FILE, DEFAULT_RECIPIENT_EMAIL
 
 

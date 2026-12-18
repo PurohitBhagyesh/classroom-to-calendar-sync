@@ -6,6 +6,7 @@ import time
 import warnings
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "automation"))
 warnings.filterwarnings("ignore")
 from rich.console import Console
 from rich.table import Table
