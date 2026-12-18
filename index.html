@@ -10,10 +10,10 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-icon" aria-hidden="true">🎓</span>
+        <span class="brand-icon" aria-hidden="true">◈</span>
         <h1>Classroom Sync</h1>
       </div>
-      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Toggle theme">🌙 Dark</button>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Toggle theme">◐ Dark</button>
     </header>
 
     <main class="main">
@@ -22,8 +22,8 @@
         <header class="panel-header">
           <h2>Configuration</h2>
           <div class="actions">
-            <button class="btn primary" id="btn-live-run" type="button">Run</button>
-            <button class="btn" id="btn-guide" type="button">Guide</button>
+            <button class="btn primary" id="btn-live-run" type="button">▸ Run</button>
+            <button class="btn" id="btn-guide" type="button">≡ Guide</button>
           </div>
         </header>
 
@@ -420,7 +420,7 @@
     function applyTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
       localStorage.setItem("cs_theme", theme);
-      themeBtn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+      themeBtn.textContent = theme === "dark" ? "○ Light" : "◐ Dark";
     }
     applyTheme(localStorage.getItem("cs_theme") || "light");
     themeBtn.addEventListener("click", () => {
