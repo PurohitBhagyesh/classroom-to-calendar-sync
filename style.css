@@ -7,7 +7,20 @@
   --text: #162228;
   --muted: #5c6f75;
   --border: #dfe7e7;
+  --code-bg: #edf3f3;
   --radius: 12px;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1418;
+  --surface: #122026;
+  --sidebar: #091216;
+  --accent: #2dd4bf;
+  --accent-hover: #14b8a6;
+  --text: #e6f0f2;
+  --muted: #93a8ae;
+  --border: #20343c;
+  --code-bg: #1a2d35;
 }
 
 * {
@@ -35,6 +48,23 @@ body {
   padding: 16px 32px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.theme-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .brand {
@@ -257,6 +287,10 @@ body {
   background: var(--accent-hover);
 }
 
+[data-theme="dark"] .btn.primary {
+  color: #091216;
+}
+
 .status-msg {
   font-size: 0.9rem;
   color: var(--accent);
@@ -395,7 +429,7 @@ body {
 }
 
 code {
-  background: #edf3f3;
+  background: var(--code-bg);
   padding: 2px 6px;
   border-radius: 5px;
   font-size: 0.85rem;

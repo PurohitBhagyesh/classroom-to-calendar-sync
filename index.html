@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Classroom Sync</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <div class="app">
@@ -13,6 +13,7 @@
         <span class="brand-icon" aria-hidden="true">🎓</span>
         <h1>Classroom Sync</h1>
       </div>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Toggle theme">🌙 Dark</button>
     </header>
 
     <main class="main">
@@ -413,6 +414,18 @@
     });
     document.getElementById("scroll-right").addEventListener("click", () => {
       heroTrack.scrollBy({ left: 380, behavior: "smooth" });
+    });
+
+    const themeBtn = document.getElementById("theme-toggle");
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("cs_theme", theme);
+      themeBtn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+    applyTheme(localStorage.getItem("cs_theme") || "light");
+    themeBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      applyTheme(current === "dark" ? "light" : "dark");
     });
 
     loadConfig();
