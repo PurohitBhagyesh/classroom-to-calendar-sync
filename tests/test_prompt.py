@@ -23,4 +23,4 @@ def test_appendix_solver(monkeypatch):
     main.main()
     path = solve.call_args.args[0].file_path
     assert path == "lab1.pdf"
-    assert PDFDeadlineExtractor().extract_deadlines(path)[0].due_datetime.isoformat() == "2026-10-28T00:00:00"
+    assert PDFDeadlineExtractor().extract_deadlines(str(main.resolve_pdf(path)))[0].due_datetime.isoformat() == "2026-10-28T00:00:00"

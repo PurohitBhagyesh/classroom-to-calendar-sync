@@ -157,9 +157,17 @@ def handle_watch(args):
             break
 
 
+def resolve_pdf(value):
+    """Keep the original demo commands working after moving the bundled PDFs."""
+    path = Path(value)
+    if not path.exists() and str(path) in {"sample_assignment.pdf", "lab1.pdf"}:
+        return Path(__file__).resolve().parent / "examples" / "pdfs" / path.name
+    return path
+
+
 def handle_test_pdf(args):
     """Tests the PDF deadline extractor on a local PDF file."""
-    pdf_path = Path(args.file_path)
+    pdf_path = resolve_pdf(args.file_path)
     if not pdf_path.exists():
         console.print(f"[bold red]File not found:[/bold red] {pdf_path}")
         return
@@ -233,7 +241,7 @@ def handle_status(args):
 
 def handle_solve(args):
     """Solves a local PDF assignment using Gemini AI and optionally emails the solution."""
-    pdf_path = Path(args.file_path)
+    pdf_path = resolve_pdf(args.file_path)
     if not pdf_path.exists():
         console.print(f"[bold red]File not found:[/bold red] {pdf_path}")
         return

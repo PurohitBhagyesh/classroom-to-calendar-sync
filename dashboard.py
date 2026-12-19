@@ -41,7 +41,7 @@ def run(action, arg="", ai=False, mail=False):
         return "Local configuration", rows
     if action == "pdf":
         from pdf_extractor import PDFDeadlineExtractor
-        path = Path(arg) if arg else BASE_DIR/"sample_assignment.pdf"
+        path = Path(arg) if arg else BASE_DIR / "examples" / "pdfs" / "sample_assignment.pdf"
         extractor = PDFDeadlineExtractor()
         for d in extractor.extract_deadlines(extractor.extract_text(str(path)), file_name=path.name):
             rows.append(row(d.title, d.context_snippet, d.due_datetime.isoformat(), d.confidence, d.is_all_day))

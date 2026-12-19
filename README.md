@@ -9,6 +9,34 @@ An assignment can have a due date in Google Classroom, a separate milestone in a
 
 [Offline demo](#offline-demo) · [Mac app](#mac-app) · [Google setup](#google-setup) · [Commands](#commands) · [Account and email](#account-and-email) · [Automatic startup](#automatic-startup) · [Testing](#testing)
 
+## Find your way around
+
+For a viva, open the [sample assignment](examples/pdfs/sample_assignment.pdf), then follow the [automation walkthrough](automation/README.md). Explain how one PDF produces three reminders.
+
+| What you want to show | Where to look |
+| --- | --- |
+| Start the terminal or change defaults | [main.py](main.py) and [config.py](config.py) |
+| Sign in and retrieve coursework | [Google authorization](automation/auth.py) and [Classroom](automation/classroom_client.py) |
+| Find dates and avoid duplicate entries | [PDF scanner](automation/pdf_extractor.py) and [sync manager](automation/sync_manager.py) |
+| Show events and checklists | [Calendar](automation/calendar_client.py) and [Tasks](automation/tasks_client.py) |
+| Generate and email a guide | [Gemini](automation/gemini_solver.py), [PDF writer](automation/pdf_generator.py) and [Gmail](automation/email_dispatcher.py) |
+| Explore the Mac app | [SwiftUI](macos/), [Python bridge](dashboard.py) and [desktop guide](docs/DESKTOP.md) |
+| Configure startup and accounts | [Scripts](scripts/) and [setup examples](examples/config/) |
+| Check results | [Tests](tests/) and [automated checks](.github/workflows/ci.yml) |
+| Find presentation material | [Sample PDFs](examples/pdfs/) and [illustrations](assets/) |
+
+### Private files on your Mac
+
+Keep these in the project root. During a demonstration, show the [example settings](examples/config/) instead.
+
+| Local file | Purpose |
+| --- | --- |
+| `credentials.json` | Identifies the Google desktop app |
+| `token.json` | Stores authorization after sign-in |
+| `.env` | Holds local settings such as the optional Gemini key and email address |
+| `sync_state.sqlite` | Records Calendar and Tasks IDs for future syncs |
+| `logs/`, `solutions/`, `local-backups/` | Store run details, generated guides and backups |
+
 ## Offline demo
 
 Install Python 3.11 or newer for the recommended setup. The sample scan needs no Google account or API key.
@@ -19,21 +47,12 @@ cd classroom-to-calendar-sync
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python main.py test-pdf sample_assignment.pdf
+python main.py test-pdf examples/pdfs/sample_assignment.pdf
 ```
 
-Expect three dates for the proposal, midterm report and final demo. Compare the results with the [sample PDF](sample_assignment.pdf). The scanner reads embedded text. Image-only scans need OCR first.
+Expect three dates for the proposal, midterm report and final demo. Compare the results with the [sample PDF](examples/pdfs/sample_assignment.pdf). The scanner reads embedded text. Image-only scans need OCR first.
 
-### Folder structure
-
-- `automation/` — Google Classroom, Drive, Calendar, Tasks, PDF extraction, Gemini solver, and Gmail modules
-- `tests/` — Pytest unit and integration suite
-- `scripts/` — account settings and scheduled sync
-- `macos/` — SwiftUI source, built from the root with `bash build-mac.sh`
-- `docs/` and `assets/` — desktop walkthrough and illustrations
-- `logs/` and `solutions/` — local runtime output, excluded from Git
-
-Start the interactive CLI with `python main.py`. At the **classroom>** prompt, try `test-pdf lab1.pdf`, `setup`, `preview`, `status` or `help sync`. Type `exit` to return to your shell. Bare `sync` in a normal shell is a different system command.
+Start the interactive CLI with `python main.py`. At the **classroom>** prompt, try `test-pdf examples/pdfs/lab1.pdf`, `setup`, `preview`, `status` or `help sync`. Type `exit` to return to your shell. Bare `sync` in a normal shell is a different system command.
 
 ## Mac app
 
@@ -88,7 +107,7 @@ Restart the CLI or Mac app after a change. An exported `RECIPIENT_EMAIL` takes p
 
 **Switching Google accounts** — Use a separate clean clone and sign in there with `python main.py setup`. Keep each account's token, database, solution files and recipient separate. Never paste tokens into chat or Git. For renewal, stop watch and automatic startup first, then restart them after checking access. The Mac supports one scheduled installation per user.
 
-**Guide delivery** — With a Gemini key configured, `python main.py solve --pdf lab1.pdf` sends the sample text to Gemini and saves the guide locally. Add `--email-me` for an acknowledgment and a second email with the completed solution, or `--email ADDRESS` to override the recipient for one request. Generation time varies. If all models fail, no solution email is sent. Live manual sync and watch use your configured key and recipient for new PDFs. The Mac app has separate switches.
+**Guide delivery** — With a Gemini key configured, `python main.py solve --pdf examples/pdfs/lab1.pdf` sends the sample text to Gemini and saves the guide locally. Add `--email-me` for an acknowledgment and a second email with the completed solution, or `--email ADDRESS` to override the recipient for one request. Generation time varies. If all models fail, no solution email is sent. Live manual sync and watch use your configured key and recipient for new PDFs. The Mac app has separate switches.
 
 ## Automatic startup
 
