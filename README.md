@@ -1,4 +1,4 @@
-![Classroom Sync](assets/banner.svg)
+![Classroom Sync](assets/branding/banner.svg)
 
 # Classroom Sync
 

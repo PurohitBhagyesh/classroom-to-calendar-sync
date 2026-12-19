@@ -1,25 +1,10 @@
-# 📸 Assets & Screenshots Guide
+# Presentation artwork
 
-Place your demo screenshots and media in this folder to be displayed in the main [`README.md`](../README.md).
+| Folder | What to use |
+| --- | --- |
+| [Previews](previews/) | Show the [command line](previews/cli-demo.svg), [calendar](previews/calendar-preview.svg) or [study guide](previews/solution-pdf-preview.svg). |
+| [Branding](branding/) | The [project banner](branding/banner.svg) appears on the main page. The PNG versions are available for slides. |
 
-## Recommended Image Names & Formats:
+These illustrations are optional for running Classroom Sync. Use the [sample assignment](../examples/pdfs/sample_assignment.pdf) for a live demonstration.
 
-1. **`banner.svg` / `banner.png`** (1200x400 px)
-   - The top hero banner for the GitHub repository.
-
-2. **`calendar-preview.png`** (1920x1080 px or cropped)
-   - Screenshot showing Google Calendar with the generated `"Google Classroom Deadlines"` calendar events and popup reminders.
-
-3. **`cli-demo.png`** (800x600 px or terminal capture)
-   - Screenshot of the rich CLI terminal output when running `python main.py sync`.
-
-4. **`solution-pdf-preview.png`** (800x1000 px)
-   - Screenshot of a generated Gemini AI solution PDF document.
-
-## How to add your screenshots:
-Simply save your image files directly into this `/assets` directory with the names above, commit, and push to GitHub:
-```bash
-git add assets/
-git commit -m "docs: add demo screenshots"
-git push origin main
-```
+[Back to the project guide](../README.md)
