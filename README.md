@@ -9,6 +9,13 @@ An assignment can have a due date in Google Classroom, a separate milestone in a
 
 [Offline demo](#offline-demo) · [Mac app](#mac-app) · [Google setup](#google-setup) · [Commands](#commands) · [Account and email](#account-and-email) · [Automatic startup](#automatic-startup) · [Testing](#testing)
 
+## At a glance
+
+- **Classroom integration:** authorize one Google account, preview active courses and create or update deadline records.
+- **PDF intelligence:** extract assignment dates from embedded PDF text and produce a guide for one or more milestones.
+- **Two ways to run:** use the terminal workflow or the native macOS dashboard, including local PDF preview and sync controls.
+- **Local-first state:** keep sync IDs and history in SQLite while credentials, tokens and generated files remain outside Git.
+
 ## Find your way around
 
 For a viva, open the [sample assignment](examples/pdfs/sample_assignment.pdf), then follow the [automation walkthrough](automation/README.md). Explain how one PDF produces three reminders.
